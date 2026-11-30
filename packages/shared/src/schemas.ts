@@ -141,6 +141,7 @@ export const cardQuerySchema = z.object({
 export const createCardSchema = z.strictObject({
   childId: z.number().int().positive(),
   label: z.string().trim().min(1).max(100),
+  labelFil: z.string().trim().min(1).max(100).optional(),
   category: pictureCardCategorySchema,
   icon: z.string().min(1),
 });

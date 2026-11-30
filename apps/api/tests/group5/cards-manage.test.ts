@@ -10,11 +10,12 @@ interface Card {
   child_id: number | null;
   category: 'Food' | 'Emotions' | 'Activities' | 'Needs';
   label: string;
+  label_fil: string | null;
   icon: string;
   is_hidden: boolean;
 }
 
-const custom = { childId: 1, label: 'Apple', category: 'Food', icon: '🍎' };
+const custom = { childId: 1, label: 'Apple', labelFil: 'Mansanas', category: 'Food', icon: '🍎' };
 
 function addCard(body: Record<string, unknown>, headers = alice) {
   return request(app).post('/api/cards').set(headers).send(body);
@@ -37,8 +38,14 @@ describe('POST /api/cards (task 5.2)', () => {
   it('creates a custom card owned by the child', async () => {
     const res = await addCard(custom);
     expect(res.status).toBe(201);
-    expect(res.body).toMatchObject({ child_id: 1, label: 'Apple', category: 'Food', icon: '🍎', is_hidden: false });
+    expect(res.body).toMatchObject({ child_id: 1, label: 'Apple', label_fil: 'Mansanas', category: 'Food', icon: '🍎', is_hidden: false });
     expect(res.body.id).toBeGreaterThan(0);
+  });
+
+  it('keeps Filipino text optional for existing API clients', async () => {
+    const res = await addCard({ childId: 1, label: 'Apple', category: 'Food', icon: '🍎' });
+    expect(res.status).toBe(201);
+    expect(res.body.label_fil).toBeNull();
   });
 
   it('includes the new custom card alongside the defaults in its category group', async () => {
@@ -57,6 +64,7 @@ describe('POST /api/cards (task 5.2)', () => {
       { childId: 1, category: 'Food', icon: '🍎' },
       { childId: 1, label: '   ', category: 'Food', icon: '🍎' },
       { childId: 1, label: 'Apple', category: 'Snacks', icon: '🍎' },
+      { ...custom, labelFil: '  ' },
       { childId: 1, label: 'Apple', category: 'Food' },
       { childId: 1, label: 'Apple', category: 'Food', icon: '🚀' },
       { childId: 0, label: 'Apple', category: 'Food', icon: '🍎' },

@@ -174,23 +174,25 @@ function Settings({ data, actions }: Props) {
 function Cards({ data, selectedChildId, actions }: Props) {
   const child = data.children.find((item) => item.id === selectedChildId);
   const [label, setLabel] = useState('');
+  const [labelFil, setLabelFil] = useState('');
   const [category, setCategory] = useState<ApiCard['category']>('Needs');
   const [icon, setIcon] = useState('⭐');
   const [notice, setNotice] = useState('');
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); if (!child) return; setNotice('');
-    if (await actions.addCard({ childId: child.id, label: label.trim(), category, icon })) { setLabel(''); setNotice('Card saved.'); }
+    if (await actions.addCard({ childId: child.id, label: label.trim(), labelFil: labelFil.trim(), category, icon })) { setLabel(''); setLabelFil(''); setNotice('Card saved.'); }
   }
   if (!child) return <section><h1>Picture cards</h1><p>Add a child profile first.</p></section>;
   const cards = data.cards[child.id];
   return <div className="staff-page"><h1>Picture cards</h1>
     <label className="staff-field">Child<select value={child.id} onChange={(event) => actions.selectChild(Number(event.target.value))}>{data.children.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
     <div className="staff-cards-layout"><form className="staff-panel staff-card-form" onSubmit={submit}><h2>Add picture card</h2>
-      <label className="staff-field">Word to speak<input required maxLength={100} value={label} onChange={(event) => setLabel(event.target.value)} /></label>
+      <label className="staff-field">English label<input required maxLength={100} value={label} onChange={(event) => setLabel(event.target.value)} /></label>
+      <label className="staff-field">Filipino label<input required maxLength={100} value={labelFil} onChange={(event) => setLabelFil(event.target.value)} /><small>Use the natural Filipino card label; the Talk section builds the phrase.</small></label>
       <label className="staff-field">Category<select value={category} onChange={(event) => setCategory(event.target.value as ApiCard['category'])}>{['Food', 'Emotions', 'Activities', 'Needs'].map((item) => <option key={item}>{item}</option>)}</select></label>
       <label className="staff-field">Picture<select value={icon} onChange={(event) => setIcon(event.target.value)}>{['⭐', '💧', '📚', '🥛', '🧸', '😊', '😢', '🚽'].map((item) => <option key={item}>{item}</option>)}</select></label>
       <button className="staff-button primary" type="submit" disabled={!cards}>Add card</button>{notice && <p role="status">{notice}</p>}
-    </form><section className="staff-panel"><h2>Saved cards</h2>{cards ? cards.map((card) => <div className="staff-custom-card" key={card.id}><span aria-hidden="true" className="staff-custom-card-icon">{card.icon.startsWith('/') ? <img src={card.icon} alt="" /> : card.icon}</span><p>{card.label} · {card.category}{card.is_hidden ? ' · Hidden' : ''}</p>{card.child_id !== null ? <><button className="staff-button secondary" onClick={() => { void actions.hideCard(child.id, card.id, !card.is_hidden); }}>{card.is_hidden ? 'Show' : 'Hide'} {card.label}</button><button className="staff-button danger" onClick={() => { if (window.confirm(`Delete ${card.label}?`)) void actions.deleteCard(child.id, card.id); }}>Delete {card.label}</button></> : <small>Shared default</small>}</div>) : <p>Loading cards…</p>}</section></div>
+    </form><section className="staff-panel"><h2>Saved cards</h2>{cards ? cards.map((card) => <div className="staff-custom-card" key={card.id}><span aria-hidden="true" className="staff-custom-card-icon">{card.icon.startsWith('/') ? <img src={card.icon} alt="" /> : card.icon}</span><p>{card.label}{card.label_fil ? ` / ${card.label_fil}` : ''} · {card.category}{card.is_hidden ? ' · Hidden' : ''}</p>{card.child_id !== null ? <><button className="staff-button secondary" onClick={() => { void actions.hideCard(child.id, card.id, !card.is_hidden); }}>{card.is_hidden ? 'Show' : 'Hide'} {card.label}</button><button className="staff-button danger" onClick={() => { if (window.confirm(`Delete ${card.label}?`)) void actions.deleteCard(child.id, card.id); }}>Delete {card.label}</button></> : <small>Shared default</small>}</div>) : <p>Loading cards…</p>}</section></div>
   </div>;
 }
 

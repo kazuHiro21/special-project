@@ -116,7 +116,7 @@ All Staff roles have the same permissions in the MVP. The account records the ro
 
 ### 2.6 Assumptions and Dependencies
 
-- The browser supports the Web Speech API (`speechSynthesis`) for TTS; if not, picture cards still display and a visible text label remains.
+- The browser supports the Web Speech API (`speechSynthesis`) for TTS. Filipino speech also requires an installed Filipino/Tagalog system voice; if the selected language voice is unavailable, the text remains visible and the system reports that speech is unavailable.
 - Children use the Child view on a device already signed in by a Staff member (see FR-CHD-01).
 - Team members can access test users (caregivers, OTs or teachers) for usability testing.
 - Allows interaction between users and children.
@@ -211,12 +211,13 @@ The following are out of scope for this release:
 | FR-COMM-01 | The system shall provide a communication board of picture cards, each with an image/icon and a label. | Must |
 | FR-COMM-02 | The system shall provide predefined cards grouped into categories, at minimum Food, Emotions, Activities and Needs (e.g., water, milk, rice, bread, happy, sad, tired, play, toilet, TV). | Must |
 | FR-COMM-03 | When a card is tapped, the system shall speak its label aloud using text-to-speech. | Must |
-| FR-COMM-04 | The system shall let the child build a short phrase in a sentence bar (e.g., "I want" + card) and speak the whole phrase with one button. | Should |
+| FR-COMM-04 | The system shall build and speak a grammatical phrase from selected cards, using category-appropriate wording and natural list punctuation in the selected language. | Should |
 | FR-COMM-05 | The system shall let the child clear the sentence bar. | Should |
-| FR-COMM-06 | The system shall let Staff add a card by entering a word to speak, choosing a category and choosing an icon from a predefined set. | Should |
+| FR-COMM-06 | The system shall let Staff add a card by entering English and Filipino labels, choosing a category and choosing an icon from a predefined set. | Should |
 | FR-COMM-07 | The system shall let Staff hide or delete cards they added. | Should |
 | FR-COMM-08 | The system shall let Staff set the TTS voice speed. | Could |
 | FR-COMM-09 | The system shall let Staff upload their own photo for a card. | Could (out of MVP scope) |
+| FR-COMM-10 | The Child view Talk section shall let the child switch between English and Filipino labels, categories, controls, phrases and text-to-speech. | Should |
 
 ### 4.7 Progress Tracking (PROG)
 
@@ -470,7 +471,7 @@ The project brief lists the final submission as November 18 or 20 (confirm with 
 | --- | --- | --- |
 | Six days is too short for all Should items | Incomplete features | Build Must items first; treat Should/Could as optional |
 | Drag-and-drop is unreliable on touch screens | Schedule creation unusable on tablets | Keep the Add button as the primary path; use a proven library |
-| TTS voices differ per browser/device | Inconsistent audio | Test on target browsers; always show the text label |
+| TTS voices differ per browser/device or Filipino voice is not installed | Inconsistent or unavailable audio | Test on target devices; use a matching system voice when available and always show the text label |
 | Difficulty recruiting real test users | Missing required usability data | Start recruiting on Day 1; test with caregivers/teachers known to the team |
 | Integration errors found late | Delays | Test each feature end to end as it is finished; commit often |
 | Team unfamiliar with part of the stack | Slower progress | Keep the stack as chosen; assign tasks by strength; pair on shared issues |
@@ -484,5 +485,5 @@ The project brief lists the final submission as November 18 or 20 (confirm with 
 4. Shared children: decide whether an OT or teacher needs access to a child created by a caregiver (excluded for now).
 5. Schedule model: confirm one schedule per child per date, with copy-from-date, rather than a repeating weekly template.
 6. Icons: choose the icon source (emoji or a licensed open icon set).
-7. Language: confirm English only, or add Filipino labels and TTS if time allows.
+7. Language: English and Filipino are confirmed for the Talk section; other Child view text remains English for now.
 8. Deployment: decide between a local demo only and optional live deployment.

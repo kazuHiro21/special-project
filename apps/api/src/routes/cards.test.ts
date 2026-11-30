@@ -15,14 +15,14 @@ describe('/api/cards', () => {
     const created = await request(app)
       .post('/api/cards')
       .set(alice)
-      .send({ childId: 1, label: 'Break', category: 'Activities', icon: '⭐' });
+      .send({ childId: 1, label: 'Break', labelFil: 'Pahinga', category: 'Activities', icon: '⭐' });
     expect(created.status).toBe(201);
 
     const res = await request(app).get('/api/cards').set(alice).query({ childId: 1 });
     expect(res.status).toBe(200);
     expect(Object.keys(res.body)).toEqual(['Food', 'Emotions', 'Activities', 'Needs']);
     expect(res.body.Food).toHaveLength(4);
-    expect(res.body.Activities).toContainEqual(expect.objectContaining({ label: 'Break', child_id: 1 }));
+    expect(res.body.Activities).toContainEqual(expect.objectContaining({ label: 'Break', label_fil: 'Pahinga', child_id: 1 }));
 
     const otherChild = await request(app).get('/api/cards').set(alice).query({ childId: 2 });
     expect(otherChild.body.Activities).not.toContainEqual(expect.objectContaining({ label: 'Break' }));
@@ -32,7 +32,7 @@ describe('/api/cards', () => {
     const created = await request(app)
       .post('/api/cards')
       .set(alice)
-      .send({ childId: 1, label: 'Break', category: 'Activities', icon: '⭐' });
+      .send({ childId: 1, label: 'Break', labelFil: 'Pahinga', category: 'Activities', icon: '⭐' });
     const cardId = created.body.id;
 
     const hidden = await request(app)

@@ -68,7 +68,7 @@ export interface AppActions {
   addTask: (schedule: DailySchedule, activityId: string) => Promise<boolean>;
   moveTask: (schedule: DailySchedule, taskId: string, position: number) => Promise<boolean>;
   removeTask: (schedule: DailySchedule, taskId: string) => Promise<boolean>;
-  addCard: (input: { childId: number; label: string; category: ApiCard['category']; icon: string }) => Promise<boolean>;
+  addCard: (input: { childId: number; label: string; labelFil: string; category: ApiCard['category']; icon: string }) => Promise<boolean>;
   hideCard: (childId: number, id: number, hidden: boolean) => Promise<boolean>;
   deleteCard: (childId: number, id: number) => Promise<boolean>;
   activityProgress: (childId: number, range: ProgressRange) => Promise<ActivityProgressSummary | undefined>;

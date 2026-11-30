@@ -83,7 +83,8 @@ test('all mounted endpoints support a persisted browser workflow', async ({ page
   await page.getByLabel('Notes (optional)').fill('Saved through the API');
   await page.getByRole('button', { name: 'Save child', exact: true }).click();
   await page.getByRole('button', { name: 'Manage picture cards', exact: true }).click();
-  await page.getByLabel('Word to speak').fill('Need help');
+  await page.getByLabel('English label').fill('Need help');
+  await page.getByLabel('Filipino label').fill('Tulong');
   await page.getByRole('button', { name: 'Add card', exact: true }).click();
   await expect(page.getByText('Card saved.', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Hide Need help', exact: true }).click();
@@ -350,3 +351,50 @@ for (const mode of ['throw', 'async'] as const) {
     await expect(page.getByRole('region', { name: 'My words', exact: true })).toContainText(label.toLowerCase());
   });
 }
+
+test('Filipino Talk cards and phrases use Filipino labels and speech language', async ({ page }) => {
+  await page.addInitScript(() => {
+    class Utterance {
+      text: string;
+      lang = '';
+      rate = 1;
+      onerror?: (event: { error: string }) => void;
+      constructor(text: string) { this.text = text; }
+    }
+    Object.defineProperty(window, 'SpeechSynthesisUtterance', { configurable: true, value: Utterance });
+    Object.defineProperty(window, '__spokenUtterances', { configurable: true, value: [] });
+    Object.defineProperty(window, '__availableVoices', { configurable: true, writable: true, value: [{ lang: 'fil-PH' }] });
+    Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: {
+      cancel() {},
+      getVoices() { return (window as typeof window & { __availableVoices: Array<{ lang: string }> }).__availableVoices; },
+      speak(utterance: Utterance) {
+        (window as typeof window & { __spokenUtterances: Array<{ text: string; lang: string }> }).__spokenUtterances.push({
+          text: utterance.text,
+          lang: utterance.lang,
+        });
+      },
+    } });
+  });
+  await register(page);
+  await page.getByRole('button', { name: 'Add your first child' }).click();
+  await page.getByLabel('Name or nickname').fill('Filipino Speech Child');
+  await page.getByRole('button', { name: 'Save child', exact: true }).click();
+  await page.getByRole('button', { name: 'Dashboard', exact: true }).click();
+  await page.getByRole('button', { name: 'Open Child view', exact: true }).click();
+  await page.getByRole('button', { name: 'Talk', exact: true }).click();
+  await page.getByRole('button', { name: 'Filipino', exact: true }).click();
+
+  const waterCard = page.locator('.child-picture-card').filter({ hasText: 'Tubig' });
+  await expect(waterCard).toBeVisible();
+  await waterCard.click();
+  await expect(page.getByRole('region', { name: 'My words', exact: true })).toContainText('Gusto ko po ng tubig');
+  await page.getByRole('button', { name: 'Sabihin', exact: true }).click();
+  expect(await page.evaluate(() => (window as typeof window & { __spokenUtterances: Array<{ text: string; lang: string }> }).__spokenUtterances)).toEqual([
+    { text: 'Tubig', lang: 'fil-PH' },
+    { text: 'Gusto ko po ng tubig', lang: 'fil-PH' },
+  ]);
+  await page.evaluate(() => { (window as typeof window & { __availableVoices: Array<{ lang: string }> }).__availableVoices = [{ lang: 'en-US' }]; });
+  await waterCard.click();
+  await expect(page.locator('.child-voice-status')).toContainText('Walang naka-install na Filipino/Tagalog na boses');
+  expect(await page.evaluate(() => (window as typeof window & { __spokenUtterances: Array<{ text: string; lang: string }> }).__spokenUtterances)).toHaveLength(2);
+});

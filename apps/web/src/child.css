@@ -92,6 +92,8 @@
 .child-nav-button { height: 64px; }
 
 .child-day, .child-board { display: flex; flex-direction: column; gap: 24px; }
+.child-language-switch { display: flex; justify-content: flex-end; gap: 12px; }
+.child-language-switch .child-button { min-width: 128px; min-height: 48px; }
 
 .child-progress {
   display: flex;

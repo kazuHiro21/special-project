@@ -93,13 +93,13 @@ async function seedData(): Promise<void> {
 
       for (const card of DEFAULT_PICTURE_CARDS) {
         await connection.execute(
-          `INSERT INTO picture_cards (child_id, category, label, icon)
-           SELECT NULL, ?, ?, ?
+          `INSERT INTO picture_cards (child_id, category, label, label_fil, icon)
+           SELECT NULL, ?, ?, ?, ?
            WHERE NOT EXISTS (
              SELECT 1 FROM picture_cards
              WHERE child_id IS NULL AND category = ? AND label = ?
            )`,
-          [card.category, card.label, card.icon, card.category, card.label],
+          [card.category, card.label, card.label_fil, card.icon, card.category, card.label],
         );
       }
 

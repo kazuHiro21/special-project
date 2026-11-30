@@ -2,6 +2,7 @@ import 'dotenv/config';
 import { readFile } from 'node:fs/promises';
 import type { RowDataPacket } from 'mysql2/promise';
 import { closeDatabasePool, getDatabasePool } from '../src/db/pool.js';
+import { DEFAULT_PICTURE_CARDS } from '../src/group5/repository.js';
 
 async function applySchema(): Promise<void> {
   try {
@@ -19,6 +20,21 @@ async function applySchema(): Promise<void> {
       if (columns.length === 0) {
         await connection.query(
           'ALTER TABLE picture_cards ADD COLUMN is_hidden BOOLEAN NOT NULL DEFAULT FALSE',
+        );
+      }
+      const [filipinoLabelColumns] = await connection.query<RowDataPacket[]>(
+        "SHOW COLUMNS FROM picture_cards LIKE 'label_fil'",
+      );
+      if (filipinoLabelColumns.length === 0) {
+        await connection.query(
+          'ALTER TABLE picture_cards ADD COLUMN label_fil VARCHAR(100) NULL AFTER label',
+        );
+      }
+      for (const card of DEFAULT_PICTURE_CARDS) {
+        await connection.execute(
+          `UPDATE picture_cards SET label_fil = ?
+           WHERE child_id IS NULL AND category = ? AND label = ? AND label_fil IS NULL`,
+          [card.label_fil, card.category, card.label],
         );
       }
       const [voiceSpeedColumns] = await connection.query<RowDataPacket[]>(

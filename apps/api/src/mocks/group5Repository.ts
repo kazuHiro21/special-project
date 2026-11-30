@@ -48,6 +48,7 @@ export class InMemoryGroup5Repository implements Group5Repository {
       child_id: input.childId,
       category: input.category,
       label: input.label,
+      label_fil: input.labelFil,
       icon: input.icon,
       is_hidden: false,
     };

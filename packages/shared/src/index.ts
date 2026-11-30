@@ -58,7 +58,7 @@ export interface ApiSettings {
   font_size: 'small' | 'medium' | 'large'; contrast: 'normal' | 'high'; sound_on: boolean; voice_speed: VoiceSpeed;
 }
 export interface ApiCard {
-  id: number; child_id: number | null; label: string; icon: string;
+  id: number; child_id: number | null; label: string; label_fil: string | null; icon: string;
   category: 'Food' | 'Emotions' | 'Activities' | 'Needs'; is_hidden: boolean;
 }
 export interface ProgressDay { date: string; done: number; total: number; percentage: number }

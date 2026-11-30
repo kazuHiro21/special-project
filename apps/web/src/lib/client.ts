@@ -59,7 +59,7 @@ export class ApiClient {
   deleteTask = (id: number) => this.request<{ success: true }>(`/tasks/${id}`, 'DELETE');
   completeTask = (id: number, done: boolean) => this.request<ApiTask>(`/tasks/${id}/complete`, 'PATCH', { done });
   cards = (childId: number) => this.request<Record<ApiCard['category'], ApiCard[]>>(`/cards?childId=${childId}&includeHidden=true`);
-  createCard = (input: { childId: number; label: string; icon: string; category: ApiCard['category'] }) => this.request<ApiCard>('/cards', 'POST', input);
+  createCard = (input: { childId: number; label: string; labelFil: string; icon: string; category: ApiCard['category'] }) => this.request<ApiCard>('/cards', 'POST', input);
   hideCard = (id: number, hidden: boolean) => this.request<ApiCard>(`/cards/${id}`, 'PATCH', { hidden });
   deleteCard = (id: number) => this.request<{ success: true }>(`/cards/${id}`, 'DELETE');
   progress = (childId: number) => this.request<ProgressSummary>(`/progress/${childId}?range=7d&date=${localDate()}`);

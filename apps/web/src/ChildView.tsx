@@ -1,11 +1,32 @@
 import { useEffect, useRef, useState } from 'react';
 import type { DailySchedule, ScheduleTask, SharedPageProps } from './model';
 import { countdownLabel, countdownPercent, speechRateFor } from './lib/timer';
+import { buildTalkPhrase, type TalkLanguage } from './lib/talkPhrase';
 import './child.css';
 
 type Category = 'Food' | 'Emotions' | 'Activities' | 'Needs';
-type PictureCard = { id: string; label: string; icon: string; category: Category };
+type PictureCard = { id: string; label: string; label_fil: string | null; icon: string; category: Category };
 const asset = (name: string) => `/assets/child-${name}.svg`;
+
+const categoryLabels: Record<Category, Record<TalkLanguage, string>> = {
+  Food: { en: 'Food', fil: 'Pagkain' },
+  Emotions: { en: 'Emotions', fil: 'Damdamin' },
+  Activities: { en: 'Activities', fil: 'Gawain' },
+  Needs: { en: 'Needs', fil: 'Pangangailangan' },
+};
+
+type SpeechFailure = 'unsupported' | 'missing-voice' | 'playback';
+
+function speechUnavailableMessage(language: TalkLanguage, failure: SpeechFailure): string {
+  if (language === 'fil') {
+    if (failure === 'missing-voice') return 'Walang naka-install na Filipino/Tagalog na boses sa device na ito. Nandito pa rin ang mga salita.';
+    if (failure === 'unsupported') return 'Hindi suportado ang text-to-speech sa device na ito. Nandito pa rin ang mga salita.';
+    return 'Hindi ma-play ang boses. Nandito pa rin ang mga salita.';
+  }
+  if (failure === 'missing-voice') return 'No matching English voice is installed on this device. Your words are shown here.';
+  if (failure === 'unsupported') return 'Text-to-speech is not supported on this device. Your words are shown here.';
+  return 'Voice isn’t available on this device. Your words are shown here.';
+}
 
 const illustrations: Record<string, string> = {
   clock: 'clock',
@@ -67,18 +88,27 @@ function Illustration({ icon, variant = 'tile' }: { icon: string; variant?: 'til
   );
 }
 
-function speak(text: string, onUnavailable: () => void, rate: number): boolean {
+function speak(text: string, language: TalkLanguage, onUnavailable: (failure: SpeechFailure) => void, rate: number): boolean {
   if (!('speechSynthesis' in window) || !('SpeechSynthesisUtterance' in window)) {
-    onUnavailable();
+    onUnavailable('unsupported');
     return false;
   }
   try {
     window.speechSynthesis.cancel();
+    const voices = window.speechSynthesis.getVoices?.() ?? [];
+    const languagePrefix = language === 'fil' ? /^(fil|tl)(-|$)/i : /^en(-|$)/i;
+    const matchingVoice = voices.find((voice) => languagePrefix.test(voice.lang));
+    if (language === 'fil' && !matchingVoice) {
+      onUnavailable('missing-voice');
+      return false;
+    }
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.rate = rate;
-    utterance.onerror = (event) => { if (event.error !== 'canceled' && event.error !== 'interrupted') onUnavailable(); };
+    utterance.lang = language === 'fil' ? 'fil-PH' : 'en-US';
+    if (matchingVoice) utterance.voice = matchingVoice;
+    utterance.onerror = (event) => { if (event.error !== 'canceled' && event.error !== 'interrupted') onUnavailable('playback'); };
     window.speechSynthesis.speak(utterance);
-  } catch { onUnavailable(); return false; }
+  } catch { onUnavailable('playback'); return false; }
   return true;
 }
 
@@ -108,7 +138,8 @@ function playTimerCue(): void {
 export function ChildView({ data, selectedChildId, today, actions, preview }: SharedPageProps & { preview?: DailySchedule }) {
   const [section, setSection] = useState<'day' | 'talk'>('day');
   const [category, setCategory] = useState<Category>('Food');
-  const [words, setWords] = useState<string[]>([]);
+  const [talkLanguage, setTalkLanguage] = useState<TalkLanguage>('en');
+  const [words, setWords] = useState<PictureCard[]>([]);
   const [voiceStatus, setVoiceStatus] = useState('');
   const [completedName, setCompletedName] = useState('');
   const [confirmExit, setConfirmExit] = useState(false);
@@ -119,6 +150,7 @@ export function ChildView({ data, selectedChildId, today, actions, preview }: Sh
   useEffect(() => {
     setSection('day');
     setCategory('Food');
+    setTalkLanguage('en');
     setWords([]);
     setVoiceStatus('');
     setCompletedName('');
@@ -133,7 +165,9 @@ export function ChildView({ data, selectedChildId, today, actions, preview }: Sh
   const nextTask = currentIndex >= 0 ? tasks.slice(currentIndex + 1).find((task) => task.status === 'pending') : undefined;
   const allDone = tasks.length > 0 && !currentTask;
   const visibleCards = (data.cards[selectedChildId] ?? []).filter((card) => !card.is_hidden && card.category === category).map((card) => ({ ...card, id: String(card.id) }));
-  const phrase = words.length ? `I want ${words.map((word) => word.toLowerCase()).join(' ')}` : 'I want ...';
+  const hasFilipinoTranslations = words.every((word) => Boolean(word.label_fil?.trim()));
+  const phraseLanguage: TalkLanguage = talkLanguage === 'fil' && words.length > 0 && !hasFilipinoTranslations ? 'en' : talkLanguage;
+  const phrase = buildTalkPhrase(words, phraseLanguage, category);
 
   useEffect(() => {
     if (preview || !currentTask || !currentTask.duration) {
@@ -164,10 +198,15 @@ export function ChildView({ data, selectedChildId, today, actions, preview }: Sh
   }, [timer?.ended, data.preferences.soundOn]);
 
   function selectCard(card: PictureCard) {
-    setWords((previous) => [...previous, card.label]);
+    setWords((previous) => [...previous, card]);
     setVoiceStatus('');
-    if (speak(card.label, () => setVoiceStatus('Voice isn’t available. Your words are shown here.'), speechRate)) {
-      setVoiceStatus(`Speaking: ${card.label}`);
+    const translatedLabel = talkLanguage === 'fil' ? card.label_fil?.trim() : undefined;
+    const text = translatedLabel || card.label;
+    const language = talkLanguage === 'fil' && !translatedLabel ? 'en' : talkLanguage;
+    if (speak(text, language, (failure) => setVoiceStatus(speechUnavailableMessage(language, failure)), speechRate)) {
+      setVoiceStatus(talkLanguage === 'fil' && !translatedLabel
+        ? `No Filipino translation for ${card.label}; speaking the English label.`
+        : `Speaking: ${text}`);
     }
   }
 
@@ -288,33 +327,41 @@ export function ChildView({ data, selectedChildId, today, actions, preview }: Sh
           </div>
         ) : (
           <section className="child-board" aria-labelledby="child-board-heading">
-            <h2 id="child-board-heading">Picture cards</h2>
+            <div className="child-language-switch" role="group" aria-label="Talk language">
+              <button className={`child-button ${talkLanguage === 'en' ? 'child-button--primary' : 'child-button--secondary'}`} aria-pressed={talkLanguage === 'en'} onClick={() => { setTalkLanguage('en'); setVoiceStatus(''); }}>English</button>
+              <button className={`child-button ${talkLanguage === 'fil' ? 'child-button--primary' : 'child-button--secondary'}`} aria-pressed={talkLanguage === 'fil'} onClick={() => { setTalkLanguage('fil'); setVoiceStatus(''); }}>Filipino</button>
+            </div>
+            <h2 id="child-board-heading">{talkLanguage === 'fil' ? 'Mga Larawan' : 'Picture cards'}</h2>
             <div className="child-categories" role="group" aria-label="Picture card categories">
               {(['Food', 'Emotions', 'Activities', 'Needs'] as Category[]).map((item) => (
                 <button className={`child-button child-category ${category === item ? 'child-button--primary' : 'child-button--secondary'}`} aria-pressed={category === item} key={item} onClick={() => setCategory(item)}>
-                  <img src={asset(categoryIcons[item])} alt="" />{item}
+                  <img src={asset(categoryIcons[item])} alt="" />{categoryLabels[item][talkLanguage]}
                 </button>
               ))}
             </div>
             <div className="child-picture-grid">
               {visibleCards.map((card) => {
-                const selected = words.includes(card.label);
+                const selected = words.some((word) => word.id === card.id);
                 return <button className={`child-picture-card ${selected ? 'is-selected' : ''}`} key={`${card.category}-${card.id}`} aria-pressed={selected} onClick={() => selectCard(card)}>
                   <Illustration icon={card.icon} />
-                  <strong>{card.label}</strong>
+                  <strong>{talkLanguage === 'fil' ? card.label_fil || card.label : card.label}</strong>
                   {selected && <img className="child-selected-check" src={asset('selected-check')} alt="" />}
                 </button>;
               })}
             </div>
             <section className="child-sentence" aria-label="My words">
-              <h3>My words</h3>
+              <h3>{talkLanguage === 'fil' ? 'Mga Salita Ko' : 'My words'}</h3>
               <p>{phrase}</p>
               <div className="child-sentence-actions">
                 <button className="child-button child-button--primary" onClick={() => {
                   if (words.length === 0) return;
-                  if (speak(phrase, () => setVoiceStatus('Voice isn’t available. Your words are shown here.'), speechRate)) setVoiceStatus(`Speaking: ${phrase}`);
-                }}><img src={asset('speech')} alt="" />Speak</button>
-                <button className="child-button child-button--secondary" onClick={() => { setWords([]); setVoiceStatus(''); }}><img src={asset('clear')} alt="" />Clear</button>
+                  if (speak(phrase, phraseLanguage, (failure) => setVoiceStatus(speechUnavailableMessage(phraseLanguage, failure)), speechRate)) {
+                    setVoiceStatus(talkLanguage === 'fil' && !hasFilipinoTranslations
+                      ? 'A selected card has no Filipino translation; speaking the English phrase.'
+                      : `Speaking: ${phrase}`);
+                  }
+                }}><img src={asset('speech')} alt="" />{talkLanguage === 'fil' ? 'Sabihin' : 'Speak'}</button>
+                <button className="child-button child-button--secondary" onClick={() => { setWords([]); setVoiceStatus(''); }}><img src={asset('clear')} alt="" />{talkLanguage === 'fil' ? 'Burahin' : 'Clear'}</button>
               </div>
               {voiceStatus && <span className="child-voice-status" role="status">{voiceStatus}</span>}
             </section>

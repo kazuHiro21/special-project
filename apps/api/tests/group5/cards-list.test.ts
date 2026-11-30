@@ -10,6 +10,7 @@ interface Card {
   child_id: number | null;
   category: 'Food' | 'Emotions' | 'Activities' | 'Needs';
   label: string;
+  label_fil: string | null;
   icon: string;
   is_hidden: boolean;
 }
@@ -44,9 +45,13 @@ describe('GET /api/cards (task 5.1)', () => {
     expect(Object.keys(res.body)).toEqual([...CATEGORIES]);
     const groups = res.body as CardGroups;
     expect(groups.Food.map((card) => card.label)).toEqual(['Water', 'Milk', 'Rice', 'Bread']);
+    expect(groups.Food.map((card) => card.label_fil)).toEqual(['Tubig', 'Gatas', 'Kanin', 'Tinapay']);
     expect(groups.Emotions.map((card) => card.label)).toEqual(['Happy', 'Sad', 'Tired']);
+    expect(groups.Emotions.map((card) => card.label_fil)).toEqual(['Masaya', 'Malungkot', 'Pagod']);
     expect(groups.Activities.map((card) => card.label)).toEqual(['Play', 'TV']);
+    expect(groups.Activities.map((card) => card.label_fil)).toEqual(['Maglaro', 'Manood ng TV']);
     expect(groups.Needs.map((card) => card.label)).toEqual(['Toilet']);
+    expect(groups.Needs.map((card) => card.label_fil)).toEqual(['Banyo']);
     for (const card of flatten(groups)) {
       expect(card.id).toBeGreaterThan(0);
       expect(card.child_id).toBeNull();

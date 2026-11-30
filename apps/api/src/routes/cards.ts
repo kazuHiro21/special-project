@@ -48,6 +48,7 @@ export function cardsRouter(users: UserRepository, group5: Group5Repository): Ro
         childId: body.childId,
         category: body.category,
         label: body.label,
+        labelFil: body.labelFil ?? null,
         icon: body.icon,
       });
       if (!card) throw new HttpError(404, 'Child not found');

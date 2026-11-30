@@ -76,6 +76,7 @@ CREATE TABLE IF NOT EXISTS picture_cards (
   child_id BIGINT UNSIGNED NULL,
   category ENUM('Food', 'Emotions', 'Activities', 'Needs') NOT NULL,
   label VARCHAR(100) NOT NULL,
+  label_fil VARCHAR(100) NULL,
   icon VARCHAR(32) NOT NULL,
   is_hidden BOOLEAN NOT NULL DEFAULT FALSE,
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,

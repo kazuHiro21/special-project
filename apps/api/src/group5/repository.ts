@@ -5,23 +5,24 @@ import { getDatabasePool } from '../db/pool.js';
 export const CARD_CATEGORIES: PictureCardCategory[] = ['Food', 'Emotions', 'Activities', 'Needs'];
 
 export const DEFAULT_PICTURE_CARDS = [
-  { category: 'Food', label: 'Water', icon: '💧' },
-  { category: 'Food', label: 'Milk', icon: '🥛' },
-  { category: 'Food', label: 'Rice', icon: '🍚' },
-  { category: 'Food', label: 'Bread', icon: '🍞' },
-  { category: 'Emotions', label: 'Happy', icon: '😊' },
-  { category: 'Emotions', label: 'Sad', icon: '😢' },
-  { category: 'Emotions', label: 'Tired', icon: '😴' },
-  { category: 'Activities', label: 'Play', icon: '🧸' },
-  { category: 'Activities', label: 'TV', icon: '📺' },
-  { category: 'Needs', label: 'Toilet', icon: '🚽' },
-] as const satisfies readonly { category: PictureCardCategory; label: string; icon: string }[];
+  { category: 'Food', label: 'Water', label_fil: 'Tubig', icon: '💧' },
+  { category: 'Food', label: 'Milk', label_fil: 'Gatas', icon: '🥛' },
+  { category: 'Food', label: 'Rice', label_fil: 'Kanin', icon: '🍚' },
+  { category: 'Food', label: 'Bread', label_fil: 'Tinapay', icon: '🍞' },
+  { category: 'Emotions', label: 'Happy', label_fil: 'Masaya', icon: '😊' },
+  { category: 'Emotions', label: 'Sad', label_fil: 'Malungkot', icon: '😢' },
+  { category: 'Emotions', label: 'Tired', label_fil: 'Pagod', icon: '😴' },
+  { category: 'Activities', label: 'Play', label_fil: 'Maglaro', icon: '🧸' },
+  { category: 'Activities', label: 'TV', label_fil: 'Manood ng TV', icon: '📺' },
+  { category: 'Needs', label: 'Toilet', label_fil: 'Banyo', icon: '🚽' },
+] as const satisfies readonly { category: PictureCardCategory; label: string; label_fil: string; icon: string }[];
 
 export interface PictureCard {
   id: number;
   child_id: number | null;
   category: PictureCardCategory;
   label: string;
+  label_fil: string | null;
   icon: string;
   is_hidden: boolean;
 }
@@ -29,6 +30,7 @@ export interface NewPictureCard {
   childId: number;
   category: PictureCardCategory;
   label: string;
+  labelFil: string | null;
   icon: string;
 }
 
@@ -54,6 +56,7 @@ interface PictureCardRow extends RowDataPacket {
   child_id: number | string | null;
   category: PictureCardCategory;
   label: string;
+  label_fil: string | null;
   icon: string;
   is_hidden: number | boolean;
 }
@@ -71,6 +74,7 @@ function mapPictureCard(row: PictureCardRow): PictureCard {
     child_id: row.child_id === null ? null : Number(row.child_id),
     category: row.category,
     label: row.label,
+    label_fil: row.label_fil,
     icon: row.icon,
     is_hidden: Boolean(row.is_hidden),
   };
@@ -99,7 +103,7 @@ export class MySqlGroup5Repository implements Group5Repository {
 
   async listCardsForChild(childId: number, includeHidden: boolean): Promise<PictureCard[]> {
     const [rows] = await getDatabasePool().execute<PictureCardRow[]>(
-      `SELECT id, child_id, category, label, icon, is_hidden
+      `SELECT id, child_id, category, label, label_fil, icon, is_hidden
        FROM picture_cards
        WHERE (child_id IS NULL OR child_id = ?)
          AND (child_id IS NULL OR is_hidden = FALSE OR ? = TRUE)
@@ -111,13 +115,13 @@ export class MySqlGroup5Repository implements Group5Repository {
 
   async createCardForUser(userId: number, input: NewPictureCard): Promise<PictureCard | null> {
     const [result] = await getDatabasePool().execute<ResultSetHeader>(
-      `INSERT INTO picture_cards (child_id, category, label, icon)
-       SELECT id, ?, ?, ? FROM children WHERE id = ? AND user_id = ?`,
-      [input.category, input.label, input.icon, input.childId, userId],
+      `INSERT INTO picture_cards (child_id, category, label, label_fil, icon)
+       SELECT id, ?, ?, ?, ? FROM children WHERE id = ? AND user_id = ?`,
+      [input.category, input.label, input.labelFil, input.icon, input.childId, userId],
     );
     if (result.affectedRows === 0) return null;
     const [rows] = await getDatabasePool().execute<PictureCardRow[]>(
-      `SELECT id, child_id, category, label, icon, is_hidden
+      `SELECT id, child_id, category, label, label_fil, icon, is_hidden
        FROM picture_cards WHERE id = ?`,
       [result.insertId],
     );
@@ -139,7 +143,7 @@ export class MySqlGroup5Repository implements Group5Repository {
       [hidden, cardId, userId],
     );
     const [rows] = await getDatabasePool().execute<PictureCardRow[]>(
-      `SELECT card.id, card.child_id, card.category, card.label, card.icon, card.is_hidden
+      `SELECT card.id, card.child_id, card.category, card.label, card.label_fil, card.icon, card.is_hidden
        FROM picture_cards AS card
        JOIN children AS child ON child.id = card.child_id
        WHERE card.id = ? AND child.user_id = ?`,

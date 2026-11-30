@@ -17,6 +17,8 @@ Open http://localhost:5173. On PowerShell systems that block `npm.ps1`, use `npm
 
 The screens now use the authenticated backend for profiles, schedules/tasks, cards, progress and settings. Start MySQL and the API using the setup below before logging in. Register a real account; the old frontend demo data is not imported. Tokens are stored in session storage by default or local storage when Remember me is selected; logout clears the current session and discards cached user data, while preserving a newer account session in another tab. Expired sessions return to login. The communication board uses browser speech synthesis when available. Schedule/progress calendar dates use the browser's local day; completion timestamps are stored in UTC.
 
+> **Under development — Filipino voice:** English and Filipino labels and phrases are available in Talk. Filipino audio requires an installed Filipino/Tagalog speech voice on the device; audible output has not yet been verified on the target devices. See [the Filipino Talk development README](docs/filipino-talk/README.md).
+
 Verify the frontend with `npm run typecheck -w @starter/web` and `npm run build -w @starter/web`.
 
 ```text
@@ -162,12 +164,12 @@ For local integration testing, put those `DB_TEST_*` values in `apps/api/.env.te
 ### Cards, settings, and profile
 
 - `GET /api/cards?childId=` returns shared defaults and the child's custom cards grouped by category. Hidden cards are excluded unless `includeHidden=true`.
-- `POST /api/cards` accepts `{ "childId": 1, "label": "Break", "category": "Activities", "icon": "⭐" }`.
+- `POST /api/cards` accepts `{ "childId": 1, "label": "Break", "labelFil": "Pahinga", "category": "Activities", "icon": "⭐" }`.
 - `PATCH /api/cards/:id` accepts `{ "hidden": true }`; `DELETE /api/cards/:id` deletes an owned custom card.
 - `GET /api/settings` returns defaults or the authenticated user's settings; `PUT /api/settings` updates them.
 - `GET /api/auth/me` returns the current profile; `PATCH /api/auth/me` updates only its name.
 
-Custom cards and settings use parameterized MySQL access. The card schema includes an `is_hidden` flag; re-run `npm run db:schema` after updating an existing local database. Unit tests inject in-memory repositories; the dedicated integration test covers MySQL route persistence.
+Custom cards and settings use parameterized MySQL access. Cards store English labels and optional Filipino labels; the schema migration backfills translations for built-in cards. Re-run `npm run db:schema` after updating an existing local database. Unit tests inject in-memory repositories; the dedicated integration test covers MySQL route persistence.
 
 ### Adding features
 

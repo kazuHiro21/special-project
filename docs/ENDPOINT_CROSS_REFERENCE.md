@@ -79,6 +79,7 @@ Drafts remain in the editor on a failed save. Preview is a read-only snapshot of
 
 - **Task timer (`FR-TASK-06/07`).** The Child view starts an optional 1-second countdown for the current task when it has a duration. It shows a ring, a near-end visual state, and a timer-end message. When the sound setting is on, a short Web Audio cue plays; when audio is unavailable, the visual cue still works.
 - **TTS voice speed (`FR-COMM-08`).** Settings include `voice_speed` (`slow`, `normal`, `fast`). The Child view uses rates 0.65, 0.85 and 1.1 for card and phrase speech.
+- **Talk language (`FR-COMM-10`).** The Talk section supports English and Filipino labels, categories, controls and phrases. Speech uses a matching browser voice when available; without a Filipino voice, translated text remains visible and speech reports the fallback.
 - **Activity patterns (`FR-PROG-04`).** `GET /api/progress/:childId/activities?range=7d|30d` groups scheduled tasks by name and returns completion counts, percentages and the last completion. The Progress page shows most- and least-completed lists for the selected period.
 - **Photo upload (`FR-COMM-09`).** Deliberately out of MVP; custom cards use the predefined icon set.
 
